@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Money Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#123f38">
+<meta name="claude:search" content="A personal money and expense tracker in pesos. Add bank and e-wallet accounts, record income, expenses and transfers, and set money aside in a savings safe with your own categories.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#10302b;--mute:#55706a;--line:#cfddd8;--go:#0b6e5f;--on:#fff;--safe:#123f38;--gold:#f0c35a;--red:#b3362b;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1b18;--card:#132824;--ink:#e6f2ee;--mute:#93aea7;--line:#28433d;--go:#4cc4ab;--on:#062019;--safe:#1a4a41;--red:#ff8a7d;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0c1b18;--card:#132824;--ink:#e6f2ee;--mute:#93aea7;--line:#28433d;--go:#4cc4ab;--on:#062019;--safe:#1a4a41;--red:#ff8a7d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding:20px 16px 48px}
+h1{font-size:2.6rem;margin:0;font-variant-numeric:tabular-nums}h2{font-size:1.15rem;margin:28px 0 8px}
+.mute{color:var(--mute);font-size:.9rem;margin:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.row{display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.row span{flex:1;min-width:0;overflow-wrap:anywhere}.row small{display:block;color:var(--mute)}
+.safe{background:var(--safe);color:#fff;border:6px double var(--gold);border-radius:18px;padding:8px 14px}
+.safe small{color:#c5ddd6}.safe .row{border-color:#ffffff30}.safe b.t{font-size:1.8rem;color:var(--gold)}
+progress{width:100%;height:6px;accent-color:var(--gold)}
+form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+input,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:0;width:100%}
+button{background:var(--go);color:var(--on);border:0;font-weight:700;cursor:pointer}
+.row button{width:auto;background:none;color:inherit;opacity:.7;padding:4px 6px;font-weight:400}
+.wide{grid-column:1/-1}.in{color:var(--go)}.out{color:var(--red)}
+[hidden]{display:none}#msg{color:var(--red);min-height:1.4em;margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<p class="mute">Total money, including savings</p>
+<h1 id="total">₱0.00</h1>
+<p class="mute" id="month"></p>
+<p class="mute" id="status">Loading your data…</p>
+
+<h2>Banks and e-wallets</h2>
+<div class="box" id="accounts"></div>
+<form id="fa">
+<input name="name" list="banks" placeholder="GCash, Maya, BPI…" aria-label="Account name" required>
+<input name="amt" type="number" step="0.01" min="0" placeholder="Current balance" aria-label="Current balance" required>
+<button class="wide">Add account</button>
+</form>
+<datalist id="banks"><option>GCash<option>Maya<option>GoTyme<option>SeaBank<option>BDO<option>BPI<option>Metrobank<option>UnionBank<option>Landbank<option>Cash</datalist>
+
+<h2>Add a transaction</h2>
+<form id="ft">
+<select name="kind" class="wide" aria-label="Type">
+<option value="expense">Expense</option><option value="income">Money in</option><option value="transfer">Transfer between accounts</option><option value="save">Put into safe</option><option value="take">Take out of safe</option>
+</select>
+<input name="amt" type="number" step="0.01" min="0.01" placeholder="Amount" aria-label="Amount" required>
+<input name="date" type="date" aria-label="Date" required>
+<input name="time" type="time" aria-label="Time" class="wide" required>
+<select name="acc" aria-label="Account"></select>
+<select name="to" aria-label="Destination account"></select>
+<select name="safe" aria-label="Savings category"></select>
+<input name="cat" list="cats" placeholder="Category (Food, Bills…)" aria-label="Category">
+<input name="note" class="wide" placeholder="Note (optional)" aria-label="Note">
+<button class="wide">Save transaction</button>
+</form>
+<datalist id="cats"><option>Food<option>Transport<option>Bills<option>Load and internet<option>Shopping<option>Health<option>Salary</datalist>
+<p id="msg" role="alert"></p>
+
+<h2>Savings safe</h2>
+<div class="safe"><b class="t" id="stotal"></b><div id="safes"></div></div>
+<form id="fs">
+<input name="name" placeholder="Category (Emergency…)" aria-label="Savings category name" required>
+<input name="amt" type="number" step="0.01" min="0" placeholder="Goal (optional)" aria-label="Goal">
+<button class="wide">Add savings category</button>
+</form>
+
+<h2>Spending this month</h2>
+<div class="box" id="spend"></div>
+<h2>History</h2>
+<div class="box" id="history"></div>
+<h2>Backup</h2>
+<p class="mute">Save a copy of your records on your device, or load a saved copy.</p>
+<form onsubmit="return false">
+<button type="button" id="backup">Back up my data</button>
+<input type="file" id="restore" accept=".json,application/json" aria-label="Restore from a backup file">
+</form>
+</main>
+<script>
+const $=s=>document.querySelector(s),KEY='money-v1';
+let items={},col=null,ready=false,armed='';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const peso=c=>(c<0?'-':'')+'₱'+(Math.abs(c)/100).toLocaleString('en-PH',{minimumFractionDigits:2});
+const cents=v=>Math.round(Number(v||0)*100);
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const clock=ms=>new Date(ms).toTimeString().slice(0,5);
+const when=t=>t.time||clock(t.at);
+const nice=t=>new Date(t.date+'T'+when(t)).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+const KIND={expense:'Expense',income:'Money in',transfer:'Transfer',save:'Put into safe',take:'Taken from safe'};
+const of=t=>Object.entries(items).filter(e=>e[1].type===t).map(([id,v])=>({...v,id}));
+function balance(id){
+  let b=items[id].type==='acc'?items[id].amt:0;
+  for(const t of of('tx')){
+    if(t.acc===id)b+=['income','take'].includes(t.kind)?t.amt:-t.amt;
+    if(t.to===id)b+=t.amt;
+    if(t.safe===id)b+=t.kind==='save'?t.amt:-t.amt;
+  }
+  return b;
+}
+const del=id=>`<button data-del="${esc(id)}" aria-label="Delete">${armed===id?'Tap to delete':'✕'}</button>`;
+const empty=s=>`<div class="row"><small>${s}</small></div>`;
+function render(){
+  const A=of('acc'),S=of('safe'),T=of('tx').sort((a,b)=>b.date.localeCompare(a.date)||when(b).localeCompare(when(a))||b.at-a.at);
+  const sum=l=>l.reduce((n,x)=>n+balance(x.id),0),saved=sum(S);
+  $('#total').textContent=peso(sum(A)+saved);
+  $('#stotal').textContent=peso(saved);
+  const m=T.filter(t=>t.date.startsWith(today().slice(0,7))),tot=k=>m.filter(t=>t.kind===k).reduce((n,t)=>n+t.amt,0);
+  $('#month').textContent=`This month: ${peso(tot('income'))} in, ${peso(tot('expense'))} spent`;
+  $('#accounts').innerHTML=A.map(a=>`<div class="row"><span>${esc(a.name)}</span><b>${peso(balance(a.id))}</b>${del(a.id)}</div>`).join('')||empty('Add your first bank or e-wallet below.');
+  $('#safes').innerHTML=S.map(s=>{const b=balance(s.id);return `<div class="row"><span>${esc(s.name)}<small>${s.amt?'Goal '+peso(s.amt):'No goal'}</small>${s.amt?`<progress max="${+s.amt}" value="${b}"></progress>`:''}</span><b>${peso(b)}</b>${del(s.id)}</div>`}).join('')||'<p><small>Add a category, then use “Put into safe”.</small></p>';
+  const by={};m.filter(t=>t.kind==='expense').forEach(t=>by[t.cat]=(by[t.cat]||0)+t.amt);
+  $('#spend').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><b>${peso(v)}</b></div>`).join('')||empty('No expenses yet this month.');
+  const nm=id=>items[id]?.name||'';
+  $('#history').innerHTML=T.slice(0,100).map(t=>{
+    const label={expense:t.cat,income:t.cat||'Money in',transfer:'Transfer to '+nm(t.to),save:'Saved to '+nm(t.safe),take:'From safe: '+nm(t.safe)}[t.kind];
+    const way={expense:'Paid from '+nm(t.acc),income:'Received in '+nm(t.acc),transfer:'From '+nm(t.acc)+' to '+nm(t.to),save:'From '+nm(t.acc)+' to safe',take:'From safe to '+nm(t.acc)}[t.kind];
+    const cl=t.kind==='expense'?'out':t.kind==='income'?'in':'';
+    return `<div class="row"><span>${esc(label)}<small>${esc(nice(t))}</small><small>${KIND[t.kind]}. ${esc(way)}</small>${t.note?`<small>Note: ${esc(t.note)}</small>`:''}</span><b class="${cl}">${peso(t.amt)}</b>${del(t.id)}</div>`}).join('')||empty('Your transactions will show here.');
+  const f=$('#ft');
+  for(const [el,list] of [[f.acc,A],[f.to,A],[f.safe,S]]){
+    const v=el.value;el.innerHTML=list.map(x=>`<option value="${esc(x.id)}">${el===f.to?'To: ':''}${esc(x.name)}</option>`).join('')||`<option value="">${el===f.safe?'Add a savings category':'Add an account'} first</option>`;
+    if(list.some(x=>x.id===v))el.value=v;
+  }
+  const k=f.kind.value;
+  f.to.hidden=k!=='transfer';f.safe.hidden=!['save','take'].includes(k);f.cat.hidden=!['expense','income'].includes(k);
+}
+async function put(id,v){
+  if(!ready){$('#msg').textContent='Still loading. Try again in a moment.';return false}
+  try{
+    if(col){v?await col.doc(id).set(v):await col.doc(id).delete()}
+    const next={...items};v?next[id]=v:delete next[id];
+    if(!col)localStorage.setItem(KEY,JSON.stringify(next));
+    items=next;$('#msg').textContent='';render();return true;
+  }catch(e){$('#msg').textContent='Not saved. Check your connection and try again.';return false}
+}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+for(const [sel,type] of [['#fa','acc'],['#fs','safe']])$(sel).onsubmit=async e=>{
+  e.preventDefault();const f=e.target;
+  if(await put(newId(),{type,name:f.elements.name.value.trim(),amt:cents(f.amt.value)}))f.reset();
+};
+$('#ft').onsubmit=async e=>{
+  e.preventDefault();const f=e.target,k=f.kind.value,amt=cents(f.amt.value),safe=['save','take'].includes(k);
+  const fail=s=>$('#msg').textContent=s;
+  if(!f.acc.value)return fail('Add an account first.');
+  if(safe&&!f.safe.value)return fail('Add a savings category first.');
+  if(k==='transfer'&&f.acc.value===f.to.value)return fail('Pick two different accounts.');
+  if(amt>(k==='take'?balance(f.safe.value):k==='income'?Infinity:balance(f.acc.value)))return fail('Not enough balance for that amount.');
+  const t={type:'tx',kind:k,amt,date:f.date.value,time:f.time.value,at:Date.now(),acc:f.acc.value,note:f.note.value.trim()};
+  if(k==='transfer')t.to=f.to.value;
+  if(safe)t.safe=f.safe.value;
+  if(k==='expense'||k==='income')t.cat=f.cat.value.trim()||(k==='expense'?'Other':'');
+  if(await put(newId(),t)){f.amt.value=f.note.value=f.cat.value='';f.time.value=clock(Date.now())}
+};
+document.addEventListener('click',e=>{
+  const id=e.target.dataset.del;if(!id)return;
+  if(of('tx').some(t=>[t.acc,t.to,t.safe].includes(id))){$('#msg').textContent='Delete its transactions in History first.';$('#msg').scrollIntoView({block:'center'});return}
+  if(armed!==id){armed=id;render();return}
+  armed='';put(id,null);
+});
+$('#ft').kind.onchange=render;
+$('#backup').onclick=async()=>{
+  if(!ready)return;
+  const filename='money-backup-'+today()+'.json',data=JSON.stringify(items);
+  try{
+    const d=window.claude?.use&&await claude.use('downloads');
+    if(d)await d.save({filename,data});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click()}
+  }catch(e){$('#msg').textContent='Backup was not saved.';alertMsg()}
+};
+const alertMsg=()=>$('#msg').scrollIntoView({block:'center'});
+$('#restore').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    const list=Object.entries(JSON.parse(await file.text())).filter(([id,v])=>/^[a-z0-9]+$/.test(id)&&['acc','safe','tx'].includes(v?.type)&&Number.isFinite(v.amt)&&(v.type!=='tx'||typeof v.date==='string'));
+    if(!list.length)throw 0;
+    let n=0;for(const [id,v] of list)if(await put(id,v))n++;
+    $('#msg').textContent=`Restored ${n} of ${list.length} records.`;
+  }catch(x){$('#msg').textContent='That file is not a money tracker backup.'}
+  e.target.value='';alertMsg();
+};
+$('#ft').date.value=today();
+$('#ft').time.value=clock(Date.now());
+render();
+function local(){
+  try{items=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+  ready=true;$('#status').textContent='Saved on this device. Back up regularly.';render();
+}
+(async()=>{
+  if(!window.claude?.use)return local();
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  const uid=user&&await user.id();
+  if(!db||!uid)return local();
+  col=db.collection('data/users/'+uid);
+  col.onSnapshot(s=>{
+    items={};s.docs.forEach(d=>items[d.id]=d.data());
+    ready=true;$('#status').textContent='Private to you and saved automatically.';render();
+  },()=>$('#status').textContent='Could not load your data. Reopen the page.');
+})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+navigator.storage?.persist?.();
+</script>
+</body>
+</html>
